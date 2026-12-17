@@ -38,8 +38,8 @@ Grab the APK from the
 [Releases page](https://github.com/magonyfur/android_data_usage_widget/releases), open it on
 your phone and allow "install unknown apps" when asked. Requires Android 8.0 (API 26) or newer.
 
-Releases are signed with the same PawBytes key, so a newer one installs over an older one and
-keeps your history and widgets.
+What changed in each version is in [CHANGELOG.md](CHANGELOG.md). Releases are signed with the
+same PawBytes key, so a newer one installs over an older one and keeps your history and widgets.
 
 > **Coming from an early test build?** APKs built before v1.0.0 was released (including CI
 > artifacts) were signed with a debug key, and Android refuses to update across different keys.
