@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PawBytes</string>
+    <string name="widget_label">PawBytes Sniff-o-meter</string>
+    <string name="widget_description">Today\'s Wi-Fi and mobile data in MB with an hourly chart. *sniff sniff*</string>
+    <string name="wifi_today">Wi-Fi today</string>
+    <string name="mobile_today">Mobile today</string>
+    <string name="wifi_short">Wi-Fi</string>
+    <string name="mobile_short">Mobile</string>
+    <string name="refresh">Refresh</string>
+    <string name="placeholder_mb">— MB</string>
+</resources>

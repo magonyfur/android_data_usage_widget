@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fur palette -->
+    <color name="fox_orange">#FFE8833A</color>
+    <color name="fox_ear">#FF7A3B16</color>
+    <color name="cream">#FFFFF6EC</color>
+    <color name="bark">#FF4A2C1D</color>
+    <color name="bean_pink">#FFF4A6B8</color>
+    <color name="launcher_bg">#FFFFD9B0</color>
+    <color name="launcher_paw">#FFFFC78E</color>
+
+    <!-- Widget (day) -->
+    <color name="widget_bg_start">#FFFFF4E6</color>
+    <color name="widget_bg_end">#FFFFDDBB</color>
+    <color name="widget_text">#FF4A2C1D</color>
+    <color name="widget_text_soft">#FF8A6A55</color>
+    <color name="widget_wifi">#FFE07A2E</color>
+    <color name="widget_mobile">#FF5B7BE8</color>
+    <color name="widget_chart_empty">#40A0785A</color>
+    <color name="widget_watermark">#24C2611E</color>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Static hourly chart used only in the widget picker preview. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="240dp"
+    android:height="60dp"
+    android:viewportWidth="240"
+    android:viewportHeight="60">
+    <path android:fillColor="@color/widget_wifi" android:pathData="M2,60.0V59.0a3,3 0 0,1 6,0V60.0zM12,60.0V60.0a3,3 0 0,1 6,0V60.0zM22,60.0V60.0a3,3 0 0,1 6,0V60.0zM34,58.0h2v2h-2zM44,58.0h2v2h-2zM54,58.0h2v2h-2zM62,60.0V60.0a3,3 0 0,1 6,0V60.0zM72,60.0V51.0a3,3 0 0,1 6,0V60.0zM82,60.0V37.0a3,3 0 0,1 6,0V60.0zM92,60.0V49.0a3,3 0 0,1 6,0V60.0zM102,60.0V53.0a3,3 0 0,1 6,0V60.0zM112,60.0V49.0a3,3 0 0,1 6,0V60.0zM122,60.0V35.0a3,3 0 0,1 6,0V60.0zM132,60.0V45.0a3,3 0 0,1 6,0V60.0zM142,60.0V51.0a3,3 0 0,1 6,0V60.0zM152,60.0V53.0a3,3 0 0,1 6,0V60.0zM162,60.0V47.0a3,3 0 0,1 6,0V60.0zM172,60.0V35.0a3,3 0 0,1 6,0V60.0zM182,60.0V25.0a3,3 0 0,1 6,0V60.0zM192,60.0V19.0a3,3 0 0,1 6,0V60.0zM202,60.0V11.0a3,3 0 0,1 6,0V60.0zM212,60.0V23.0a3,3 0 0,1 6,0V60.0zM222,60.0V39.0a3,3 0 0,1 6,0V60.0zM232,60.0V53.0a3,3 0 0,1 6,0V60.0z" />
+    <path android:fillColor="@color/widget_mobile" android:pathData="M72,60.0V56.0h6V60.0zM82,60.0V52.0h6V60.0zM92,60.0V58.0h6V60.0zM122,60.0V56.0h6V60.0zM132,60.0V58.0h6V60.0zM162,60.0V58.0h6V60.0zM172,60.0V52.0h6V60.0zM182,60.0V54.0h6V60.0z" />
+</vector>
