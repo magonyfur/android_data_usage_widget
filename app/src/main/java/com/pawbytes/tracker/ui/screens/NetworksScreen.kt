@@ -219,6 +219,7 @@ private fun NetworkRow(
                         fmt = fmt,
                         unitBase = unitBase,
                         labelEvery = 2,
+                        labelFromEnd = true,
                         height = 130.dp,
                     )
                 }

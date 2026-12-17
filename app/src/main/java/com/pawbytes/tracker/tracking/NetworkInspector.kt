@@ -15,7 +15,9 @@ import com.pawbytes.tracker.data.NetId
 import com.pawbytes.tracker.data.NetType
 import com.pawbytes.tracker.data.Prefs
 import com.pawbytes.tracker.util.Permissions
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 
@@ -36,7 +38,10 @@ object NetworkInspector {
     const val HIDDEN_WIFI_KEY = "?hidden"
     const val HIDDEN_WIFI_NAME = "Mystery Wi-Fi"
 
-    suspend fun inspect(context: Context, prefs: Prefs = Prefs(context)): NetworkNow {
+    suspend fun inspect(context: Context, prefs: Prefs = Prefs(context)): NetworkNow =
+        withContext(Dispatchers.IO) { inspectBlocking(context, prefs) }
+
+    private suspend fun inspectBlocking(context: Context, prefs: Prefs): NetworkNow {
         val cm = context.getSystemService(ConnectivityManager::class.java)
             ?: return NetworkNow(null, carrier(context), onMobile = false, wifiNameKnown = false)
 

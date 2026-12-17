@@ -16,7 +16,8 @@
         android:importantForAccessibility="no"
         android:rotation="-18"
         android:src="@drawable/ic_paw"
-        android:tint="@color/widget_watermark" />
+        android:tint="@color/widget_watermark"
+        android:tintMode="src_in" />
 
     <LinearLayout
         android:layout_width="match_parent"

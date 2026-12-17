@@ -35,7 +35,8 @@ data class BarEntry(val label: String, val wifi: Long, val mobile: Long, val fut
 
 /**
  * Stacked Wi-Fi / mobile bar chart with tap-to-select. The y-axis is in MB with a "nice" top
- * value; labels under the bars are shown every [labelEvery] bars.
+ * value; labels under the bars are shown every [labelEvery] bars, counted from the first bar,
+ * or from the last one when [labelFromEnd] is set (so "today" on a daily chart always has one).
  */
 @Composable
 fun StackedBarChart(
@@ -46,6 +47,7 @@ fun StackedBarChart(
     unitBase: Int,
     modifier: Modifier = Modifier,
     labelEvery: Int = 1,
+    labelFromEnd: Boolean = false,
     height: Dp = 190.dp,
 ) {
     val wifiColor = MaterialTheme.colorScheme.primary
@@ -130,7 +132,8 @@ fun StackedBarChart(
                     drawPawPrint(Offset(cx, bottom - h - 10.dp.toPx()), 14.dp.toPx().coerceAtMost(slot * 1.4f), pawColor, -12f)
                 }
             }
-            if (labelEvery > 0 && i % labelEvery == 0) {
+            val labelIndex = if (labelFromEnd) entries.lastIndex - i else i
+            if (labelEvery > 0 && labelIndex % labelEvery == 0) {
                 val layout = measurer.measure(e.label, labelStyle)
                 val lx = (cx - layout.size.width / 2f).coerceIn(0f, size.width - layout.size.width)
                 drawText(layout, topLeft = Offset(lx, bottom + 3.dp.toPx()))

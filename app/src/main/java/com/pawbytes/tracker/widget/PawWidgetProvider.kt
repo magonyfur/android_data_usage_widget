@@ -24,7 +24,9 @@ import com.pawbytes.tracker.ui.MainActivity
 import com.pawbytes.tracker.util.Dates
 import com.pawbytes.tracker.util.Mascot
 import com.pawbytes.tracker.util.SizeFormatter
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.LocalDate
 import kotlin.math.roundToInt
@@ -102,14 +104,14 @@ object WidgetUpdater {
         val now: Long,
     )
 
-    suspend fun updateAll(context: Context) {
-        val mgr = AppWidgetManager.getInstance(context) ?: return
+    suspend fun updateAll(context: Context) = withContext(Dispatchers.Default) {
+        val mgr = AppWidgetManager.getInstance(context) ?: return@withContext
         val ids = mgr.getAppWidgetIds(ComponentName(context, PawWidgetProvider::class.java))
         if (ids.isNotEmpty()) update(context, ids)
     }
 
-    suspend fun update(context: Context, ids: IntArray) {
-        val mgr = AppWidgetManager.getInstance(context) ?: return
+    suspend fun update(context: Context, ids: IntArray) = withContext(Dispatchers.Default) {
+        val mgr = AppWidgetManager.getInstance(context) ?: return@withContext
         val data = load(context)
         for (id in ids) {
             try {

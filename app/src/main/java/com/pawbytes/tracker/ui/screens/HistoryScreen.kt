@@ -74,17 +74,21 @@ fun HistoryScreen(state: UiState, onOpenDay: (LocalDate) -> Unit) {
         item {
             val wifi = days.fold(Traffic.ZERO) { a, d -> a + d.wifi }
             val mobile = days.fold(Traffic.ZERO) { a, d -> a + d.mobile }
+            // Average over the days that have data so far (oldest first), so a freshly installed
+            // tracker doesn't divide one day of sniffing by the whole window.
+            val firstActive = days.indexOfFirst { it.wifi.total + it.mobile.total > 0 }
+            val avgDays = (if (firstActive < 0) days.size else days.size - firstActive).coerceAtLeast(1)
             FurCard(title = "Last $span days", icon = painterResource(R.drawable.ic_paw)) {
                 Row(Modifier.fillMaxWidth()) {
                     Column(Modifier.weight(1f)) {
                         Text("Wi-Fi", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(fmt.format(wifi.total), style = MaterialTheme.typography.titleLarge, color = wifiColor)
-                        Text("avg ${fmt.format(wifi.total / days.size.coerceAtLeast(1))}/day", style = MaterialTheme.typography.bodySmall)
+                        Text("avg ${fmt.format(wifi.total / avgDays)}/day", style = MaterialTheme.typography.bodySmall)
                     }
                     Column(Modifier.weight(1f)) {
                         Text("Mobile", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(fmt.format(mobile.total), style = MaterialTheme.typography.titleLarge, color = mobileColor)
-                        Text("avg ${fmt.format(mobile.total / days.size.coerceAtLeast(1))}/day", style = MaterialTheme.typography.bodySmall)
+                        Text("avg ${fmt.format(mobile.total / avgDays)}/day", style = MaterialTheme.typography.bodySmall)
                     }
                 }
                 Spacer(Modifier.height(14.dp))
@@ -115,6 +119,7 @@ fun HistoryScreen(state: UiState, onOpenDay: (LocalDate) -> Unit) {
                         14 -> 2
                         else -> 5
                     },
+                    labelFromEnd = true,
                 )
                 Spacer(Modifier.height(8.dp))
                 LegendRow(listOf("Wi-Fi" to wifiColor, "Mobile" to mobileColor))
