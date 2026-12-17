@@ -33,6 +33,8 @@ object TrafficSampler {
                 }
             }
         }
+        // Fresh numbers: see whether the data plan needs a warning.
+        PlanWatcher.check(app)
     }
 
     private suspend fun sampleLocked(context: Context, reason: String) {

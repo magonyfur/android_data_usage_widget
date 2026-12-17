@@ -16,6 +16,5 @@
     <color name="widget_text_soft">#FF8A6A55</color>
     <color name="widget_wifi">#FFE07A2E</color>
     <color name="widget_mobile">#FF5B7BE8</color>
-    <color name="widget_chart_empty">#40A0785A</color>
     <color name="widget_watermark">#24C2611E</color>
 </resources>

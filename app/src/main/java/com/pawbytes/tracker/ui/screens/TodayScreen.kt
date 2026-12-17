@@ -44,8 +44,10 @@ import com.pawbytes.tracker.ui.components.LegendRow
 import com.pawbytes.tracker.ui.components.MascotBubble
 import com.pawbytes.tracker.ui.components.PermissionsCard
 import com.pawbytes.tracker.ui.components.ScreenHeader
+import com.pawbytes.tracker.ui.components.PlanCard
 import com.pawbytes.tracker.ui.components.StackedBarChart
-import com.pawbytes.tracker.ui.components.StatCard
+import com.pawbytes.tracker.ui.components.UsageHero
+import com.pawbytes.tracker.ui.components.rememberLiveSpeed
 import com.pawbytes.tracker.util.Dates
 import com.pawbytes.tracker.util.Furry
 import com.pawbytes.tracker.util.SizeFormatter
@@ -63,8 +65,6 @@ fun TodayScreen(
     val today = LocalDate.now()
     val isToday = state.selectedDate == today
     val day = state.day
-    val wifiColor = MaterialTheme.colorScheme.primary
-    val mobileColor = MaterialTheme.colorScheme.secondary
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -92,6 +92,16 @@ fun TodayScreen(
         }
 
         item {
+            UsageHero(
+                wifi = day?.wifi,
+                mobile = day?.mobile,
+                caption = if (isToday) "today" else "that day",
+                yesterday = if (isToday) state.yesterday else null,
+                fmt = fmt,
+            )
+        }
+
+        item {
             val text = if (day == null) {
                 "*sniff sniff* Fetching your numbers..."
             } else if (isToday) {
@@ -104,25 +114,9 @@ fun TodayScreen(
             MascotBubble(state.settings.mascot, text)
         }
 
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                StatCard(
-                    label = "Wi-Fi",
-                    icon = painterResource(R.drawable.ic_wifi),
-                    value = day?.let { fmt.format(it.wifi.total) } ?: "— MB",
-                    detail = day?.let { "↓ ${fmt.format(it.wifi.rx)}  ↑ ${fmt.format(it.wifi.tx)}" } ?: " ",
-                    color = wifiColor,
-                    modifier = Modifier.weight(1f),
-                )
-                StatCard(
-                    label = "Mobile",
-                    icon = painterResource(R.drawable.ic_cell),
-                    value = day?.let { fmt.format(it.mobile.total) } ?: "— MB",
-                    detail = day?.let { "↓ ${fmt.format(it.mobile.rx)}  ↑ ${fmt.format(it.mobile.tx)}" } ?: " ",
-                    color = mobileColor,
-                    modifier = Modifier.weight(1f),
-                )
-            }
+        val plan = state.plan
+        if (isToday && plan != null) {
+            item { PlanCard(plan, fmt, state.settings.name) }
         }
 
         if (day != null) {
@@ -131,7 +125,7 @@ fun TodayScreen(
         }
 
         if (isToday) {
-            item { ConnectionLine(state) }
+            item { ConnectionCard(state, fmt) }
         }
 
         item { SourceNote(state.source, state.perms.usageAccess) }
@@ -236,24 +230,39 @@ private fun HourTable(day: DaySummary, fmt: SizeFormatter) {
     }
 }
 
+/** Where the phone is connected right now, plus live download / upload speed. */
 @Composable
-private fun ConnectionLine(state: UiState) {
+private fun ConnectionCard(state: UiState, fmt: SizeFormatter) {
     val net = state.net
+    val wifiName = state.wifiName ?: net?.wifi?.name
     val (icon, text) = when {
         net == null -> R.drawable.ic_paw to "Sniffing the air..."
         net.wifi != null && !net.wifiNameKnown ->
             R.drawable.ic_wifi to "On a Wi-Fi network whose name Android is hiding (allow location access to see it)"
-        net.wifi != null -> R.drawable.ic_wifi to "Curled up on Wi-Fi \"${net.wifi.name}\""
+        net.wifi != null -> R.drawable.ic_wifi to "Curled up on Wi-Fi \"$wifiName\""
         net.onMobile -> R.drawable.ic_cell to "Roaming on mobile data${net.carrier?.let { " (${it.name})" } ?: ""}"
         else -> R.drawable.ic_paw to "No connection right now. Napping~"
     }
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(painterResource(icon), null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(8.dp))
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val speed by rememberLiveSpeed()
+    val busy = speed.rx + speed.tx >= 1_000_000
+    FurCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(painterResource(icon), null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(10.dp))
+            Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("↓ ${fmt.speed(speed.rx)}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(16.dp))
+            Text("↑ ${fmt.speed(speed.tx)}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.tertiary)
+            Spacer(Modifier.weight(1f))
+            Text(
+                if (busy) "${state.settings.mascot.emoji} *zoomies!*" else "live",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 

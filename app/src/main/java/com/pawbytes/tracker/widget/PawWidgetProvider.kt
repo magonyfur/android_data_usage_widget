@@ -15,11 +15,15 @@ import android.view.View
 import android.widget.RemoteViews
 import com.pawbytes.tracker.R
 import com.pawbytes.tracker.data.DaySummary
+import com.pawbytes.tracker.data.PlanStatus
 import com.pawbytes.tracker.data.UsageRepository
 import com.pawbytes.tracker.tracking.NetworkInspector
 import com.pawbytes.tracker.tracking.NetworkNow
 import com.pawbytes.tracker.tracking.TrackingScheduler
 import com.pawbytes.tracker.tracking.TrafficSampler
+import com.pawbytes.tracker.theme.CoatColors
+import com.pawbytes.tracker.theme.Swatch
+import com.pawbytes.tracker.theme.ThemeMode
 import com.pawbytes.tracker.ui.MainActivity
 import com.pawbytes.tracker.util.Dates
 import com.pawbytes.tracker.util.Mascot
@@ -98,11 +102,25 @@ object WidgetUpdater {
     private class Data(
         val day: DaySummary?,
         val net: NetworkNow?,
+        val wifiName: String?,
+        val plan: PlanStatus?,
         val mascot: Mascot,
         val name: String,
         val fmt: SizeFormatter,
         val now: Long,
-    )
+        /** Swatches for light and dark; equal when the user forced one mode. */
+        val day0: Swatch,
+        val night: Swatch,
+        /** Let the launcher switch light/dark by itself (Android 12+, "Auto" mode). */
+        val followSystem: Boolean,
+        val nowDark: Boolean,
+        val opacity: Int,
+    ) {
+        val current: Swatch get() = if (nowDark) night else day0
+    }
+
+    /** One colour to paint on one view: [method] is setTextColor or setColorFilter. */
+    private class Paint(val id: Int, val method: String, val color: (Swatch) -> Int)
 
     suspend fun updateAll(context: Context) = withContext(Dispatchers.Default) {
         val mgr = AppWidgetManager.getInstance(context) ?: return@withContext
@@ -136,13 +154,30 @@ object WidgetUpdater {
         } catch (e: Exception) {
             null
         }
+        val plan = try {
+            repo.planStatus()
+        } catch (e: Exception) {
+            null
+        }
+        val mode = prefs.themeMode
+        val coat = prefs.coat
+        val nowDark = CoatColors.isDark(context, mode)
+        val light = CoatColors.swatch(context, coat, dark = mode == ThemeMode.DARK)
+        val dark = CoatColors.swatch(context, coat, dark = mode != ThemeMode.LIGHT)
         return Data(
             day = day,
             net = net,
+            wifiName = net?.wifi?.let { repo.named(it)?.name },
+            plan = plan,
             mascot = prefs.mascot,
             name = prefs.mascotName,
             fmt = SizeFormatter(prefs.unitBase, prefs.useGbForLarge),
             now = System.currentTimeMillis(),
+            day0 = light,
+            night = dark,
+            followSystem = mode == ThemeMode.SYSTEM && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
+            nowDark = nowDark,
+            opacity = prefs.widgetOpacity,
         )
     }
 
@@ -186,9 +221,9 @@ object WidgetUpdater {
             widthPx = w,
             heightPx = h,
             colors = WidgetChart.Colors(
-                wifi = context.getColor(R.color.widget_wifi),
-                mobile = context.getColor(R.color.widget_mobile),
-                empty = context.getColor(R.color.widget_chart_empty),
+                wifi = data.current.primary,
+                mobile = data.current.mobile,
+                empty = data.current.chartEmpty,
             ),
         )
     }
@@ -212,10 +247,14 @@ object WidgetUpdater {
                 rv.setTextViewText(R.id.title, "${data.name}'s sniff report")
                 rv.setTextViewText(R.id.updated, Dates.time(data.now))
                 rv.setTextViewText(R.id.footer, footer(data))
+                val plan = planLine(data)
+                rv.setTextViewText(R.id.plan, plan ?: "")
+                rv.setViewVisibility(R.id.plan, if (plan != null) View.VISIBLE else View.GONE)
             }
             Kind.TALL -> rv.setTextViewText(R.id.title, "Today")
             else -> Unit
         }
+        paint(rv, kind, data)
         if (kind == Kind.FULL || kind == Kind.TALL) {
             if (chart != null) {
                 rv.setImageViewBitmap(R.id.chart, chart)
@@ -244,10 +283,60 @@ object WidgetUpdater {
         return rv
     }
 
+    /** Recolours every view in [kind] for the chosen coat. */
+    private fun paint(rv: RemoteViews, kind: Kind, data: Data) {
+        val paints = buildList {
+            add(Paint(R.id.bg_base, "setColorFilter") { it.widgetBase })
+            add(Paint(R.id.bg_glow, "setColorFilter") { it.glow })
+            add(Paint(R.id.wifi_icon, "setColorFilter") { it.primary })
+            add(Paint(R.id.wifi_value, "setTextColor") { it.primary })
+            add(Paint(R.id.mobile_icon, "setColorFilter") { it.mobile })
+            add(Paint(R.id.mobile_value, "setTextColor") { it.mobile })
+            if (kind != Kind.SMALL) add(Paint(R.id.refresh, "setColorFilter") { it.inkSoft })
+            if (kind == Kind.ROW || kind == Kind.FULL) {
+                add(Paint(R.id.wifi_label, "setTextColor") { it.inkSoft })
+                add(Paint(R.id.mobile_label, "setTextColor") { it.inkSoft })
+            }
+            if (kind == Kind.TALL || kind == Kind.FULL) {
+                add(Paint(R.id.title, "setTextColor") { it.ink })
+                add(Paint(R.id.watermark, "setColorFilter") { it.primary })
+            }
+            if (kind == Kind.FULL) {
+                listOf(R.id.updated, R.id.plan, R.id.footer, R.id.label_0, R.id.label_1, R.id.label_2, R.id.label_3).forEach { id ->
+                    add(Paint(id, "setTextColor") { it.inkSoft })
+                }
+            }
+        }
+        for (p in paints) {
+            if (data.followSystem && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                rv.setColorInt(p.id, p.method, p.color(data.day0), p.color(data.night))
+            } else {
+                rv.setInt(p.id, p.method, p.color(data.current))
+            }
+        }
+        val alpha = (data.opacity * 255 / 100).coerceIn(0, 255)
+        rv.setInt(R.id.bg_base, "setImageAlpha", alpha)
+        rv.setInt(R.id.bg_glow, "setImageAlpha", alpha)
+    }
+
+    /** "23% of plan · 4 days left" under the mobile number, or null without a plan. */
+    private fun planLine(data: Data): String? {
+        val plan = data.plan ?: return null
+        val s = plan.settings
+        return when {
+            s.hasCycle -> {
+                val pct = (plan.cycleFraction * 100).roundToInt()
+                if (pct >= 100) "Plan used up!" else "$pct% of plan · ${data.fmt.format(plan.cycleLeft)} left"
+            }
+            s.hasDaily -> "${(plan.dailyFraction * 100).roundToInt()}% of daily limit"
+            else -> null
+        }
+    }
+
     private fun footer(data: Data): String {
         val net = data.net
         val where = when {
-            net?.wifi != null -> net.wifi.name
+            net?.wifi != null -> data.wifiName ?: net.wifi.name
             net?.onMobile == true -> net.carrier?.name ?: "Mobile data"
             else -> "Offline"
         }

@@ -1,6 +1,8 @@
 package com.pawbytes.tracker.data
 
 import android.content.Context
+import com.pawbytes.tracker.util.Csv
+import com.pawbytes.tracker.util.Dates
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.Instant
@@ -17,6 +19,7 @@ class UsageRepository(context: Context) {
     private val app = context.applicationContext
     private val db = UsageDb.get(app)
     private val system = SystemStatsSource(app)
+    private val apps = AppUsageSource(app)
     val prefs = Prefs(app)
 
     fun source(): DataSource = when (prefs.sourcePref) {
@@ -90,12 +93,98 @@ class UsageRepository(context: Context) {
         return system.query(type, start, minOf(end, now))
     }
 
-    /** Per-network usage (Wi-Fi SSIDs, carriers, other) for [range]. */
+    /** Per-network usage (Wi-Fi SSIDs, carriers, other) for [range], with nicknames applied. */
     suspend fun networks(range: UsageRange, zone: ZoneId = ZoneId.systemDefault()): List<NetworkUsage> =
         withContext(Dispatchers.IO) {
             val (from, to) = bounds(range, zone)
-            db.networkTotals(from, to)
+            val nicks = db.nicknames()
+            db.networkTotals(from, to).map { n ->
+                val nick = nicks[n.id.type to n.id.key]
+                if (nick == null) n else n.copy(id = n.id.copy(name = nick), originalName = n.id.name)
+            }
         }
+
+    /** [id] with its nickname as the name, if it has one. */
+    suspend fun named(id: NetId?): NetId? = withContext(Dispatchers.IO) {
+        id?.let { db.nicknames()[it.type to it.key]?.let { nick -> it.copy(name = nick) } ?: it }
+    }
+
+    suspend fun setNickname(id: NetId, nickname: String?) = withContext(Dispatchers.IO) {
+        db.setNickname(id.type, id.key, nickname)
+    }
+
+    fun planSettings() = PlanSettings(
+        cycleBytes = prefs.planBytes,
+        cycleDay = prefs.planCycleDay,
+        dailyBytes = prefs.dailyLimitBytes,
+        alerts = prefs.planAlerts,
+    )
+
+    /** Mobile data used in the current billing cycle and today, or null when no plan is set. */
+    suspend fun planStatus(zone: ZoneId = ZoneId.systemDefault()): PlanStatus? = withContext(Dispatchers.IO) {
+        val settings = planSettings()
+        if (!settings.enabled) return@withContext null
+        val today = LocalDate.now(zone)
+        val start = PlanMath.cycleStart(today, settings.cycleDay)
+        val end = PlanMath.nextCycleStart(start, settings.cycleDay)
+        val now = System.currentTimeMillis()
+        val startMs = start.atStartOfDay(zone).toInstant().toEpochMilli()
+        val todayMs = today.atStartOfDay(zone).toInstant().toEpochMilli()
+        PlanStatus(
+            settings = settings,
+            cycleStart = start,
+            cycleEnd = end,
+            cycleUsed = mobileBetween(startMs, now),
+            todayUsed = mobileBetween(todayMs, now),
+            daysLeft = PlanMath.daysLeft(today, end),
+        )
+    }
+
+    private fun mobileBetween(from: Long, to: Long): Long {
+        val src = source()
+        val sys = if (src == DataSource.SYSTEM && system.canQuery(NetType.MOBILE)) system.query(NetType.MOBILE, from, to) else null
+        return (sys ?: db.totalOf(NetType.MOBILE, from, to)).total
+    }
+
+    fun hasAppAccess(): Boolean = apps.hasAccess()
+
+    /** Per-app usage for [range], biggest first; null without Usage access. */
+    suspend fun appUsage(range: UsageRange, zone: ZoneId = ZoneId.systemDefault()): List<AppUsage>? =
+        withContext(Dispatchers.IO) {
+            val (from, _) = bounds(range, zone)
+            // "All time" asks Android for everything it still has (usually a few months).
+            apps.query(if (range == UsageRange.ALL) 0L else from, System.currentTimeMillis())
+        }
+
+    /** Daily totals as CSV, oldest day first. */
+    suspend fun dailyCsv(days: Int): String = withContext(Dispatchers.IO) {
+        val rows = recentDays(days).map { d ->
+            listOf(
+                Dates.localDate(d.dayStart).toString(),
+                d.wifi.rx, d.wifi.tx, d.wifi.total,
+                d.mobile.rx, d.mobile.tx, d.mobile.total,
+            )
+        }
+        Csv.build(
+            listOf("date", "wifi_rx_bytes", "wifi_tx_bytes", "wifi_total_bytes", "mobile_rx_bytes", "mobile_tx_bytes", "mobile_total_bytes"),
+            rows,
+        )
+    }
+
+    /** Every hour the sniffer recorded, per network, as CSV. */
+    suspend fun networkCsv(zone: ZoneId = ZoneId.systemDefault()): String = withContext(Dispatchers.IO) {
+        val nicks = db.nicknames()
+        val rows = ArrayList<List<Any>>()
+        db.forEachRow { hour, type, key, name, t ->
+            rows += listOf(
+                Instant.ofEpochMilli(hour).atZone(zone).toLocalDateTime().toString(),
+                type.name.lowercase(),
+                nicks[type to key] ?: name,
+                t.rx, t.tx, t.total,
+            )
+        }
+        Csv.build(listOf("hour_start", "type", "network", "rx_bytes", "tx_bytes", "total_bytes"), rows)
+    }
 
     /** Daily bytes of one network over the last [days] days, oldest first. */
     suspend fun networkDaily(id: NetId, days: Int, zone: ZoneId = ZoneId.systemDefault()): List<DayTraffic> =

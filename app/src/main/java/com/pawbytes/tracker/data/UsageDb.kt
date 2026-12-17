@@ -49,10 +49,25 @@ class UsageDb private constructor(context: Context) :
             )
             """.trimIndent(),
         )
+        createNicknames(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // Version 1 is the only schema so far.
+        // 1 -> 2: nicknames for networks.
+        if (oldVersion < 2) createNicknames(db)
+    }
+
+    private fun createNicknames(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS nicknames (
+                net_type INTEGER NOT NULL,
+                net_key TEXT NOT NULL,
+                nickname TEXT NOT NULL,
+                PRIMARY KEY (net_type, net_key)
+            )
+            """.trimIndent(),
+        )
     }
 
     fun readState(): SamplerState? {
@@ -181,6 +196,49 @@ class UsageDb private constructor(context: Context) :
         return out
     }
 
+    /** Total bytes of [type] in [from, to). */
+    fun totalOf(type: NetType, from: Long, to: Long): Traffic =
+        readableDatabase.rawQuery(
+            "SELECT SUM(rx), SUM(tx) FROM hourly WHERE net_type = ? AND hour_start >= ? AND hour_start < ?",
+            arrayOf(type.code.toString(), from.toString(), to.toString()),
+        ).use { c -> if (c.moveToFirst()) Traffic(c.getLong(0), c.getLong(1)) else Traffic.ZERO }
+
+    /** Every stored row, oldest first, for CSV export. */
+    fun forEachRow(block: (hourStart: Long, type: NetType, key: String, name: String, traffic: Traffic) -> Unit) {
+        readableDatabase.rawQuery(
+            "SELECT hour_start, net_type, net_key, net_name, rx, tx FROM hourly ORDER BY hour_start, net_type, net_key",
+            null,
+        ).use { c ->
+            while (c.moveToNext()) {
+                block(c.getLong(0), NetType.of(c.getInt(1)), c.getString(2), c.getString(3), Traffic(c.getLong(4), c.getLong(5)))
+            }
+        }
+    }
+
+    /** Nicknames the user gave networks: (type, key) -> nickname. */
+    fun nicknames(): Map<Pair<NetType, String>, String> {
+        val out = HashMap<Pair<NetType, String>, String>()
+        readableDatabase.rawQuery("SELECT net_type, net_key, nickname FROM nicknames", null).use { c ->
+            while (c.moveToNext()) out[NetType.of(c.getInt(0)) to c.getString(1)] = c.getString(2)
+        }
+        return out
+    }
+
+    /** Sets a network's nickname; a blank [nickname] goes back to the real name. */
+    fun setNickname(type: NetType, key: String, nickname: String?) {
+        val name = nickname?.trim().orEmpty()
+        if (name.isEmpty()) {
+            writableDatabase.delete("nicknames", "net_type = ? AND net_key = ?", arrayOf(type.code.toString(), key))
+        } else {
+            val cv = ContentValues().apply {
+                put("net_type", type.code)
+                put("net_key", key)
+                put("nickname", name)
+            }
+            writableDatabase.insertWithOnConflict("nicknames", null, cv, SQLiteDatabase.CONFLICT_REPLACE)
+        }
+    }
+
     /** When the sniffer recorded its first bytes, or null if it hasn't yet. */
     fun firstRecordedHour(): Long? =
         readableDatabase.rawQuery("SELECT MIN(hour_start) FROM hourly", null).use { c ->
@@ -198,7 +256,7 @@ class UsageDb private constructor(context: Context) :
 
     companion object {
         private const val DB_NAME = "pawbytes.db"
-        private const val DB_VERSION = 1
+        private const val DB_VERSION = 2
 
         @Volatile
         private var instance: UsageDb? = null

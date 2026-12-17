@@ -10,3 +10,8 @@ build/
 .cxx
 *.apk
 *.aab
+
+# Signing secrets: never commit these
+keystore.properties
+*.jks
+*.keystore

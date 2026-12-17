@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.PowerManager
 import android.os.Process
 import android.provider.Settings
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 
 /** Snapshot of everything PawBytes can be granted. */
@@ -21,6 +22,8 @@ data class PermState(
     val backgroundLocation: Boolean,
     val locationServicesOn: Boolean,
     val batteryUnrestricted: Boolean,
+    /** Allowed to post notifications (plan alerts). */
+    val notifications: Boolean,
 ) {
     /** True when the sniffer can read Wi-Fi names even while the app is closed. */
     val canNameWifiInBackground get() = fineLocation && backgroundLocation && locationServicesOn
@@ -33,6 +36,7 @@ object Permissions {
         backgroundLocation = hasBackgroundLocation(context),
         locationServicesOn = isLocationEnabled(context),
         batteryUnrestricted = isIgnoringBatteryOptimizations(context),
+        notifications = NotificationManagerCompat.from(context).areNotificationsEnabled(),
     )
 
     fun hasUsageAccess(context: Context): Boolean {
@@ -93,6 +97,12 @@ object Permissions {
             context,
             Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
         )
+    }
+
+    /** Android's notification settings for PawBytes. */
+    fun openNotificationSettings(context: Context) {
+        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        if (!tryStart(context, intent)) openAppSettings(context)
     }
 
     fun openBatterySettings(context: Context) {

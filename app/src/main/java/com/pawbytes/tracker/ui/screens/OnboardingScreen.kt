@@ -17,9 +17,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.pawbytes.tracker.R
 import com.pawbytes.tracker.ui.UiState
+import com.pawbytes.tracker.ui.components.CoatPicker
 import com.pawbytes.tracker.ui.components.FurCard
 import com.pawbytes.tracker.ui.components.MascotBubble
 import com.pawbytes.tracker.ui.components.PermissionsCard
+import com.pawbytes.tracker.ui.theme.isDark
 
 @Composable
 fun OnboardingScreen(state: UiState, actions: SettingsActions, onDone: () -> Unit) {
@@ -51,6 +53,11 @@ fun OnboardingScreen(state: UiState, actions: SettingsActions, onDone: () -> Uni
                 MascotPicker(s.mascot, actions.onMascot)
                 Spacer(Modifier.height(12.dp))
                 NameField(s.name, actions.onName, actions.onNameDone)
+            }
+        }
+        item {
+            FurCard(title = "Pick a coat", icon = painterResource(R.drawable.ic_paw)) {
+                CoatPicker(s.coat, s.themeMode.isDark(), actions.onCoat)
             }
         }
         item { PermissionsCard(state.perms, s.name, actions.onPermissionsChanged) }

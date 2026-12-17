@@ -1,23 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Big widget (about 3x2 cells and up): totals, hourly chart, current network. -->
+<!-- Big widget (about 3x2 cells and up): totals, plan, hourly chart, current network.
+     Colours here are only defaults: WidgetUpdater repaints everything in the chosen coat. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_bg"
+    android:background="@drawable/widget_outline"
     android:clipToOutline="true">
 
     <ImageView
+        android:id="@+id/bg_base"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_shape"
+        android:tint="@color/widget_bg_start" />
+
+    <ImageView
+        android:id="@+id/bg_glow"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_glow"
+        android:tint="@color/widget_bg_end" />
+
+    <ImageView
+        android:id="@+id/watermark"
         android:layout_width="84dp"
         android:layout_height="84dp"
         android:layout_gravity="bottom|end"
         android:layout_marginEnd="-14dp"
         android:layout_marginBottom="-14dp"
+        android:alpha="0.13"
         android:importantForAccessibility="no"
         android:rotation="-18"
         android:src="@drawable/ic_paw"
-        android:tint="@color/widget_watermark"
-        android:tintMode="src_in" />
+        android:tint="@color/widget_wifi" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -75,6 +95,7 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:baselineAligned="false"
             android:orientation="horizontal">
 
             <LinearLayout
@@ -90,13 +111,15 @@
                     android:orientation="horizontal">
 
                     <ImageView
-                        android:layout_width="13dp"
-                        android:layout_height="13dp"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_wifi"
-                        android:tint="@color/widget_wifi" />
+                    android:id="@+id/wifi_icon"
+                    android:layout_width="13dp"
+                    android:layout_height="13dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_wifi"
+                    android:tint="@color/widget_wifi" />
 
                     <TextView
+                        android:id="@+id/wifi_label"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="4dp"
@@ -129,13 +152,15 @@
                     android:orientation="horizontal">
 
                     <ImageView
-                        android:layout_width="13dp"
-                        android:layout_height="13dp"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_cell"
-                        android:tint="@color/widget_mobile" />
+                    android:id="@+id/mobile_icon"
+                    android:layout_width="13dp"
+                    android:layout_height="13dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_cell"
+                    android:tint="@color/widget_mobile" />
 
                     <TextView
+                        android:id="@+id/mobile_label"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="4dp"
@@ -153,6 +178,17 @@
                     android:text="@string/placeholder_mb"
                     android:textColor="@color/widget_mobile"
                     android:textSize="21sp" />
+
+                <TextView
+                    android:id="@+id/plan"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="-2dp"
+                    android:ellipsize="end"
+                    android:singleLine="true"
+                    android:textColor="@color/widget_text_soft"
+                    android:textSize="10sp"
+                    android:visibility="gone" />
             </LinearLayout>
         </LinearLayout>
 
@@ -171,10 +207,10 @@
             android:layout_height="wrap_content"
             android:orientation="horizontal">
 
-            <TextView style="@style/WidgetHourLabel" android:text="0h" />
-            <TextView style="@style/WidgetHourLabel" android:text="6h" />
-            <TextView style="@style/WidgetHourLabel" android:text="12h" />
-            <TextView style="@style/WidgetHourLabel" android:text="18h" />
+            <TextView android:id="@+id/label_0" style="@style/WidgetHourLabel" android:text="0h" />
+            <TextView android:id="@+id/label_1" style="@style/WidgetHourLabel" android:text="6h" />
+            <TextView android:id="@+id/label_2" style="@style/WidgetHourLabel" android:text="12h" />
+            <TextView android:id="@+id/label_3" style="@style/WidgetHourLabel" android:text="18h" />
         </LinearLayout>
 
         <TextView

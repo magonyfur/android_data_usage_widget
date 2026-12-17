@@ -20,6 +20,15 @@
     <!-- Restart tracking after a reboot -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!-- Data plan alerts (asked for only when alerts are switched on) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Per-app usage: Android reports data per app id; this lets PawBytes show each app's
+         name and icon instead of a bare number. Nothing is sent anywhere. -->
+    <uses-permission
+        android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:ignore="QueryAllPackagesPermission" />
+
     <application
         android:name=".PawBytesApp"
         android:allowBackup="true"

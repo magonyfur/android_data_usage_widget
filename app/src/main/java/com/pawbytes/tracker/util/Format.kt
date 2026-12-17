@@ -35,6 +35,25 @@ class SizeFormatter(private val unitBase: Int = 1000, private val useGbForLarge:
         return mbNumber(bytes) + " MB"
     }
 
+    /** Transfer speed: "850 KB/s", "12.3 MB/s". */
+    fun speed(bytesPerSecond: Long): String {
+        val kb = bytesPerSecond.toDouble() / unitBase
+        return when {
+            bytesPerSecond <= 0 -> "0 KB/s"
+            kb < 1000 -> zeroDp.format(kb.coerceAtLeast(1.0)) + " KB/s"
+            else -> oneDp.format(kb / unitBase) + " MB/s"
+        }
+    }
+
+    /** Megabytes as a plain number for text fields ("1500", "2.5"). */
+    fun mbInput(bytes: Long): String {
+        val v = bytes / mb
+        return if (v == Math.floor(v)) v.toLong().toString() else "%.2f".format(Locale.ROOT, v).trimEnd('0').trimEnd('.')
+    }
+
+    /** Bytes for [megabytes] typed by the user. */
+    fun bytesFromMb(megabytes: Double): Long = (megabytes * mb).toLong()
+
     /** Short form for chart labels: "12", "0.4", "1.2k". */
     fun compact(bytes: Long): String {
         val v = bytes / mb
@@ -48,7 +67,6 @@ class SizeFormatter(private val unitBase: Int = 1000, private val useGbForLarge:
 }
 
 object Dates {
-    private val shortDay = DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault())
     private val longDay = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)
     private val time = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
     private val medium = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
@@ -56,7 +74,8 @@ object Dates {
     fun localDate(millis: Long, zone: ZoneId = ZoneId.systemDefault()): LocalDate =
         Instant.ofEpochMilli(millis).atZone(zone).toLocalDate()
 
-    fun shortDay(millis: Long): String = localDate(millis).format(shortDay)
+    fun shortDay(millis: Long): String =
+        localDate(millis).format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault()))
 
     fun mediumDate(millis: Long): String = localDate(millis).format(medium)
 

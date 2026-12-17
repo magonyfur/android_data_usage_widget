@@ -2,6 +2,8 @@ package com.pawbytes.tracker.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.pawbytes.tracker.theme.Coat
+import com.pawbytes.tracker.theme.ThemeMode
 import com.pawbytes.tracker.util.Mascot
 
 /** Which source the Wi-Fi / mobile totals should come from. */
@@ -39,6 +41,47 @@ class Prefs(context: Context) {
         get() = sp.getInt(KEY_INTERVAL, 15).coerceIn(15, 120)
         set(value) = sp.edit().putInt(KEY_INTERVAL, value.coerceIn(15, 120)).apply()
 
+    /** Colour theme for the app and the widget. */
+    var coat: Coat
+        get() = Coat.fromName(sp.getString(KEY_COAT, null))
+        set(value) = sp.edit().putString(KEY_COAT, value.name).apply()
+
+    var themeMode: ThemeMode
+        get() = ThemeMode.entries.firstOrNull { it.name == sp.getString(KEY_THEME_MODE, null) } ?: ThemeMode.SYSTEM
+        set(value) = sp.edit().putString(KEY_THEME_MODE, value.name).apply()
+
+    /** Widget background opacity in percent (the text and chart always stay fully opaque). */
+    var widgetOpacity: Int
+        get() = sp.getInt(KEY_WIDGET_OPACITY, 100).coerceIn(30, 100)
+        set(value) = sp.edit().putInt(KEY_WIDGET_OPACITY, value.coerceIn(30, 100)).apply()
+
+    /** Mobile data allowance per billing cycle, in bytes; 0 means no plan. */
+    var planBytes: Long
+        get() = sp.getLong(KEY_PLAN_BYTES, 0L).coerceAtLeast(0L)
+        set(value) = sp.edit().putLong(KEY_PLAN_BYTES, value.coerceAtLeast(0L)).apply()
+
+    /** Day of the month the plan resets (1–31; short months use their last day). */
+    var planCycleDay: Int
+        get() = sp.getInt(KEY_PLAN_DAY, 1).coerceIn(1, 31)
+        set(value) = sp.edit().putInt(KEY_PLAN_DAY, value.coerceIn(1, 31)).apply()
+
+    /** Optional daily mobile allowance, in bytes; 0 means none. */
+    var dailyLimitBytes: Long
+        get() = sp.getLong(KEY_DAILY_LIMIT, 0L).coerceAtLeast(0L)
+        set(value) = sp.edit().putLong(KEY_DAILY_LIMIT, value.coerceAtLeast(0L)).apply()
+
+    var planAlerts: Boolean
+        get() = sp.getBoolean(KEY_PLAN_ALERTS, true)
+        set(value) = sp.edit().putBoolean(KEY_PLAN_ALERTS, value).apply()
+
+    /** Highest alert level (0, 80, 100) already sent for the cycle that started at [key]. */
+    fun alertLevel(prefix: String, key: Long): Int =
+        if (sp.getLong("${prefix}_key", Long.MIN_VALUE) == key) sp.getInt("${prefix}_level", 0) else 0
+
+    fun setAlertLevel(prefix: String, key: Long, level: Int) {
+        sp.edit().putLong("${prefix}_key", key).putInt("${prefix}_level", level).apply()
+    }
+
     var onboardingDone: Boolean
         get() = sp.getBoolean(KEY_ONBOARDED, false)
         set(value) = sp.edit().putBoolean(KEY_ONBOARDED, value).apply()
@@ -73,6 +116,13 @@ class Prefs(context: Context) {
         private const val KEY_SOURCE = "source"
         private const val KEY_INTERVAL = "interval"
         private const val KEY_ONBOARDED = "onboarded"
+        private const val KEY_COAT = "coat"
+        private const val KEY_THEME_MODE = "theme_mode"
+        private const val KEY_WIDGET_OPACITY = "widget_opacity"
+        private const val KEY_PLAN_BYTES = "plan_bytes"
+        private const val KEY_PLAN_DAY = "plan_day"
+        private const val KEY_DAILY_LIMIT = "daily_limit"
+        private const val KEY_PLAN_ALERTS = "plan_alerts"
         private const val KEY_LAST_PRUNE = "last_prune"
         private const val KEY_LAST_SAMPLE = "last_sample"
         private const val KEY_SSID_HANDLE = "ssid_handle"

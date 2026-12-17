@@ -7,6 +7,5 @@
     <color name="widget_text_soft">#FFC9AE99</color>
     <color name="widget_wifi">#FFFFA35C</color>
     <color name="widget_mobile">#FF94A9FF</color>
-    <color name="widget_chart_empty">#40FFE0C2</color>
     <color name="widget_watermark">#22FFA35C</color>
 </resources>

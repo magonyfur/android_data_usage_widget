@@ -1,11 +1,15 @@
 package com.pawbytes.tracker.ui.components
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -58,6 +62,9 @@ fun StackedBarChart(
     val labelStyle = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
     val measurer = rememberTextMeasurer()
     val currentOnSelect by rememberUpdatedState(onSelect)
+    // Bars grow in once when the chart first appears (not on every refresh).
+    val grow = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { grow.animateTo(1f, tween(650, easing = FastOutSlowInEasing)) }
 
     val mb = unitBase.toLong() * unitBase
     val rawMax = entries.maxOfOrNull { it.total } ?: 0L
@@ -117,7 +124,7 @@ fun StackedBarChart(
             if (e.future || e.total == 0L) {
                 drawCircle(gridColor, radius = (barW * 0.18f).coerceIn(1.5f, 4.dp.toPx()), center = Offset(cx, bottom - 4.dp.toPx()))
             } else {
-                val h = (e.total / top * chartH).toFloat().coerceAtLeast(3.dp.toPx())
+                val h = (e.total / top * chartH).toFloat().coerceAtLeast(3.dp.toPx()) * grow.value
                 val rr = RoundRect(x, bottom - h, x + barW, bottom, CornerRadius(barW / 2, barW / 2))
                 val path = Path().apply { addRoundRect(rr) }
                 val a = if (dim) 0.45f else 1f

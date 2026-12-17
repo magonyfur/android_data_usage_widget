@@ -25,6 +25,9 @@ data class Traffic(val rx: Long = 0L, val tx: Long = 0L) {
 /** A specific network: a Wi-Fi SSID, a mobile carrier, or the "other" bucket. */
 data class NetId(val type: NetType, val key: String, val name: String)
 
+/** Identifies a network regardless of its (nick)name. */
+val NetId.ref: String get() = "${type.code}:$key"
+
 /** Usage within one local clock hour. */
 data class HourUsage(val hourStart: Long, val hourOfDay: Int, val wifi: Traffic, val mobile: Traffic)
 
@@ -37,6 +40,8 @@ data class NetworkUsage(
     val traffic: Traffic,
     val firstSeen: Long,
     val lastSeen: Long,
+    /** The network's real name when [id] carries a nickname, else null. */
+    val originalName: String? = null,
 )
 
 /** Where the Wi-Fi / mobile totals came from. */

@@ -1,83 +1,27 @@
 package com.pawbytes.tracker.ui.theme
 
+import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import com.pawbytes.tracker.R
-
-val FoxOrange = Color(0xFFE8833A)
-val FoxOrangeLight = Color(0xFFFFA35C)
-val Cream = Color(0xFFFFF6EC)
-val Bark = Color(0xFF4A2C1D)
-val BeanPink = Color(0xFFF4A6B8)
-val BerryBlue = Color(0xFF5B7BE8)
-val BerryBlueLight = Color(0xFF94A9FF)
-
-private val LightFur = lightColorScheme(
-    primary = Color(0xFFD9722A),
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFFFDCC0),
-    onPrimaryContainer = Color(0xFF3D1C05),
-    secondary = BerryBlue,
-    onSecondary = Color.White,
-    // Chips, the nav-bar pill and tonal buttons use this: keep them fox-peach, not mobile-blue.
-    secondaryContainer = Color(0xFFFFE0C7),
-    onSecondaryContainer = Color(0xFF3D1C05),
-    tertiary = Color(0xFFC2557A),
-    onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFFFD9E3),
-    onTertiaryContainer = Color(0xFF3E0A1D),
-    background = Cream,
-    onBackground = Bark,
-    surface = Color(0xFFFFFAF4),
-    onSurface = Bark,
-    surfaceVariant = Color(0xFFF5E3D3),
-    onSurfaceVariant = Color(0xFF6E5243),
-    surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Color(0xFFFFF3E7),
-    surfaceContainer = Color(0xFFFCEDDF),
-    surfaceContainerHigh = Color(0xFFF8E6D6),
-    surfaceContainerHighest = Color(0xFFF3DFCC),
-    outline = Color(0xFFA88A76),
-    outlineVariant = Color(0xFFE3CBB8),
-    error = Color(0xFFB3261E),
-)
-
-private val DarkFur = darkColorScheme(
-    primary = FoxOrangeLight,
-    onPrimary = Color(0xFF4A2300),
-    primaryContainer = Color(0xFF6B3A12),
-    onPrimaryContainer = Color(0xFFFFDCC2),
-    secondary = BerryBlueLight,
-    onSecondary = Color(0xFF14204F),
-    secondaryContainer = Color(0xFF5A3A22),
-    onSecondaryContainer = Color(0xFFFFDCC2),
-    tertiary = BeanPink,
-    onTertiary = Color(0xFF4F1329),
-    tertiaryContainer = Color(0xFF6E2843),
-    onTertiaryContainer = Color(0xFFFFD9E3),
-    background = Color(0xFF1E1510),
-    onBackground = Color(0xFFFFEBD8),
-    surface = Color(0xFF241A14),
-    onSurface = Color(0xFFFFEBD8),
-    surfaceVariant = Color(0xFF3A2B21),
-    onSurfaceVariant = Color(0xFFD9BEA9),
-    surfaceContainerLowest = Color(0xFF170F0B),
-    surfaceContainerLow = Color(0xFF261B15),
-    surfaceContainer = Color(0xFF2C2019),
-    surfaceContainerHigh = Color(0xFF37291F),
-    surfaceContainerHighest = Color(0xFF433227),
-    outline = Color(0xFF9F8573),
-    outlineVariant = Color(0xFF55433A),
-    error = Color(0xFFFFB4AB),
-)
+import com.pawbytes.tracker.theme.Coat
+import com.pawbytes.tracker.theme.CoatColors
+import com.pawbytes.tracker.theme.Colors
+import com.pawbytes.tracker.theme.Swatch
+import com.pawbytes.tracker.theme.ThemeMode
 
 val Fredoka = FontFamily(
     Font(R.font.fredoka_regular, FontWeight.Normal),
@@ -106,10 +50,81 @@ private val PawTypography = Typography().run {
     )
 }
 
+/** Builds a full Material colour scheme from a coat's few key colours. */
+fun Swatch.toColorScheme(): ColorScheme {
+    fun c(argb: Int) = Color(argb)
+    fun mix(a: Int, b: Int, t: Float) = Color(Colors.mix(a, b, t))
+    val white = 0xFFFFFFFF.toInt()
+    val black = 0xFF000000.toInt()
+    // Surfaces lean slightly towards the coat's main colour, a bit more at each level.
+    val steps = if (isDark) floatArrayOf(0.03f, 0.06f, 0.10f, 0.14f) else floatArrayOf(0.025f, 0.05f, 0.08f, 0.11f)
+    val base = if (isDark) darkColorScheme() else lightColorScheme()
+    return base.copy(
+        primary = c(primary),
+        onPrimary = c(onPrimary),
+        primaryContainer = c(primaryContainer),
+        onPrimaryContainer = c(onPrimaryContainer),
+        inversePrimary = c(if (isDark) Colors.mix(primary, black, 0.35f) else Colors.mix(primary, white, 0.45f)),
+        secondary = c(mobile),
+        onSecondary = c(onMobile),
+        // Chips, the nav-bar pill and tonal buttons use this: keep them in the coat's own colour.
+        secondaryContainer = mix(primaryContainer, background, if (isDark) 0.25f else 0.35f),
+        onSecondaryContainer = c(onPrimaryContainer),
+        tertiary = c(accent),
+        onTertiary = c(if (isDark) Colors.mix(accent, black, 0.7f) else white),
+        tertiaryContainer = c(accentContainer),
+        onTertiaryContainer = c(onAccentContainer),
+        background = c(background),
+        onBackground = c(ink),
+        surface = if (isDark) mix(background, primary, 0.02f) else mix(background, white, 0.45f),
+        onSurface = c(ink),
+        surfaceVariant = mix(background, primary, if (isDark) 0.12f else 0.09f),
+        onSurfaceVariant = c(inkSoft),
+        surfaceTint = c(primary),
+        inverseSurface = c(ink),
+        inverseOnSurface = c(background),
+        surfaceBright = if (isDark) mix(background, primary, 0.16f) else mix(background, white, 0.6f),
+        surfaceDim = if (isDark) mix(background, black, 0.2f) else mix(background, primary, 0.12f),
+        surfaceContainerLowest = if (isDark) mix(background, black, 0.25f) else Color.White,
+        surfaceContainerLow = mix(background, primary, steps[0]),
+        surfaceContainer = mix(background, primary, steps[1]),
+        surfaceContainerHigh = mix(background, primary, steps[2]),
+        surfaceContainerHighest = mix(background, primary, steps[3]),
+        outline = mix(inkSoft, background, 0.25f),
+        outlineVariant = mix(background, inkSoft, if (isDark) 0.28f else 0.22f),
+        scrim = Color.Black,
+    )
+}
+
+/** Resolves [ThemeMode] to light or dark for the current composition. */
 @Composable
-fun PawTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+fun ThemeMode.isDark(): Boolean = when (this) {
+    ThemeMode.SYSTEM -> isSystemInDarkTheme()
+    ThemeMode.LIGHT -> false
+    ThemeMode.DARK -> true
+}
+
+@Composable
+fun PawTheme(coat: Coat = Coat.FOX, dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    val scheme = remember(coat, dark) {
+        if (coat == Coat.WALLPAPER && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            // Material You, with mobile data on the tertiary hue so it stays distinct from Wi-Fi.
+            val dyn = if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            dyn.copy(
+                secondary = dyn.tertiary,
+                onSecondary = dyn.onTertiary,
+                tertiary = dyn.secondary,
+                onTertiary = dyn.onSecondary,
+                tertiaryContainer = dyn.secondaryContainer,
+                onTertiaryContainer = dyn.onSecondaryContainer,
+            )
+        } else {
+            CoatColors.swatch(context, coat, dark).toColorScheme()
+        }
+    }
     MaterialTheme(
-        colorScheme = if (dark) DarkFur else LightFur,
+        colorScheme = scheme,
         typography = PawTypography,
         content = content,
     )

@@ -21,21 +21,35 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pawbytes.tracker.R
@@ -44,6 +58,7 @@ import com.pawbytes.tracker.data.NetId
 import com.pawbytes.tracker.data.NetType
 import com.pawbytes.tracker.data.NetworkUsage
 import com.pawbytes.tracker.data.UsageRange
+import com.pawbytes.tracker.data.ref
 import com.pawbytes.tracker.tracking.NetworkInspector
 import com.pawbytes.tracker.ui.UiState
 import com.pawbytes.tracker.ui.components.BarEntry
@@ -61,9 +76,11 @@ fun NetworksScreen(
     state: UiState,
     onSelectRange: (UsageRange) -> Unit,
     onToggle: (NetId) -> Unit,
+    onRename: (NetId, String?) -> Unit,
     onPermissionsChanged: () -> Unit,
 ) {
     val fmt = remember(state.settings) { state.settings.formatter }
+    var renaming by remember { mutableStateOf<NetworkUsage?>(null) }
     val wifi = state.networks.filter { it.id.type == NetType.WIFI }
     val mobile = state.networks.filter { it.id.type == NetType.MOBILE }
     val other = state.networks.filter { it.id.type == NetType.OTHER }
@@ -100,19 +117,19 @@ fun NetworksScreen(
         if (wifi.isNotEmpty()) {
             item { SectionTitle("Wi-Fi dens", R.drawable.ic_wifi, wifi.sumOf { it.traffic.total }, fmt) }
             items(wifi, key = { "w:" + it.id.key }) { n ->
-                NetworkRow(n, grandTotal, fmt, state.settings.unitBase, state.expanded[n.id], MaterialTheme.colorScheme.primary) { onToggle(n.id) }
+                NetworkRow(n, grandTotal, fmt, state.settings.unitBase, state.expanded[n.id.ref], MaterialTheme.colorScheme.primary, onRename = { renaming = n }) { onToggle(n.id) }
             }
         }
         if (mobile.isNotEmpty()) {
             item { SectionTitle("Mobile carriers", R.drawable.ic_cell, mobile.sumOf { it.traffic.total }, fmt) }
             items(mobile, key = { "m:" + it.id.key }) { n ->
-                NetworkRow(n, grandTotal, fmt, state.settings.unitBase, state.expanded[n.id], MaterialTheme.colorScheme.secondary) { onToggle(n.id) }
+                NetworkRow(n, grandTotal, fmt, state.settings.unitBase, state.expanded[n.id.ref], MaterialTheme.colorScheme.secondary, onRename = { renaming = n }) { onToggle(n.id) }
             }
         }
         if (other.isNotEmpty()) {
             item { SectionTitle("Other trails", R.drawable.ic_paw, other.sumOf { it.traffic.total }, fmt) }
             items(other, key = { "o:" + it.id.key }) { n ->
-                NetworkRow(n, grandTotal, fmt, state.settings.unitBase, state.expanded[n.id], MaterialTheme.colorScheme.tertiary) { onToggle(n.id) }
+                NetworkRow(n, grandTotal, fmt, state.settings.unitBase, state.expanded[n.id.ref], MaterialTheme.colorScheme.tertiary, onRename = { renaming = n }) { onToggle(n.id) }
             }
         }
 
@@ -130,6 +147,59 @@ fun NetworksScreen(
             )
         }
     }
+
+    renaming?.let { n ->
+        RenameDialog(
+            network = n,
+            onDismiss = { renaming = null },
+            onSave = { name ->
+                renaming = null
+                onRename(n.id, name)
+            },
+        )
+    }
+}
+
+@Composable
+private fun RenameDialog(network: NetworkUsage, onDismiss: () -> Unit, onSave: (String?) -> Unit) {
+    // Start with the whole name selected so typing replaces it.
+    var field by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue(network.id.name, TextRange(0, network.id.name.length)))
+    }
+    val text = field.text
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Name this den") },
+        text = {
+            Column {
+                Text(
+                    "Give \"${network.originalName ?: network.id.name}\" a nickname. It shows up here, on Today and on the widget.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Spacer(Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = field,
+                    onValueChange = { field = if (it.text.length <= 32) it else it.copy(text = it.text.take(32)) },
+                    singleLine = true,
+                    label = { Text("Nickname") },
+                    modifier = Modifier.focusRequester(focus),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { onSave(text) }),
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = { onSave(text) }) { Text("Save") } },
+        dismissButton = {
+            Row {
+                if (network.originalName != null) {
+                    TextButton(onClick = { onSave(null) }) { Text("Use real name") }
+                }
+                TextButton(onClick = onDismiss) { Text("Cancel") }
+            }
+        },
+    )
 }
 
 @Composable
@@ -150,6 +220,7 @@ private fun NetworkRow(
     unitBase: Int,
     daily: List<DayTraffic>?,
     color: Color,
+    onRename: () -> Unit,
     onClick: () -> Unit,
 ) {
     val share = n.traffic.total.toDouble() / grandTotal
@@ -176,7 +247,9 @@ private fun NetworkRow(
                 Column(Modifier.weight(1f)) {
                     Text(n.id.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
-                        Furry.networkBlurb(share),
+                        n.originalName?.let { "$it · ${Furry.networkBlurb(share)}" } ?: Furry.networkBlurb(share),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -195,11 +268,17 @@ private fun NetworkRow(
                         "↓ ${fmt.format(n.traffic.rx)} downloaded · ↑ ${fmt.format(n.traffic.tx)} uploaded",
                         style = MaterialTheme.typography.bodySmall,
                     )
-                    Text(
-                        "First sniffed ${Dates.mediumDate(n.firstSeen)} · last seen ${Dates.mediumDate(n.lastSeen)}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "First sniffed ${Dates.mediumDate(n.firstSeen)} · last seen ${Dates.mediumDate(n.lastSeen)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (n.id.type != NetType.OTHER) {
+                            TextButton(onClick = onRename) { Text("Rename") }
+                        }
+                    }
                     Spacer(Modifier.height(8.dp))
                     Text("Last 14 days", style = MaterialTheme.typography.labelLarge)
                     val days = daily.orEmpty()

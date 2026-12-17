@@ -1,23 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Narrow but tall widget (about 2x2 cells): totals stacked, mini chart below. -->
+<!-- Narrow but tall widget (about 2x2 cells): totals stacked, mini chart below.
+     Colours here are only defaults: WidgetUpdater repaints everything in the chosen coat. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_bg"
+    android:background="@drawable/widget_outline"
     android:clipToOutline="true">
 
     <ImageView
+        android:id="@+id/bg_base"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_shape"
+        android:tint="@color/widget_bg_start" />
+
+    <ImageView
+        android:id="@+id/bg_glow"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_glow"
+        android:tint="@color/widget_bg_end" />
+
+    <ImageView
+        android:id="@+id/watermark"
         android:layout_width="64dp"
         android:layout_height="64dp"
         android:layout_gravity="bottom|end"
         android:layout_marginEnd="-12dp"
         android:layout_marginBottom="-12dp"
+        android:alpha="0.13"
         android:importantForAccessibility="no"
         android:rotation="-18"
         android:src="@drawable/ic_paw"
-        android:tint="@color/widget_watermark"
-        android:tintMode="src_in" />
+        android:tint="@color/widget_wifi" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -71,11 +91,12 @@
             android:orientation="horizontal">
 
             <ImageView
-                android:layout_width="14dp"
-                android:layout_height="14dp"
-                android:contentDescription="@string/wifi_short"
-                android:src="@drawable/ic_wifi"
-                android:tint="@color/widget_wifi" />
+                    android:id="@+id/wifi_icon"
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:contentDescription="@string/wifi_short"
+                    android:src="@drawable/ic_wifi"
+                    android:tint="@color/widget_wifi" />
 
             <TextView
                 android:id="@+id/wifi_value"
@@ -96,11 +117,12 @@
             android:orientation="horizontal">
 
             <ImageView
-                android:layout_width="14dp"
-                android:layout_height="14dp"
-                android:contentDescription="@string/mobile_short"
-                android:src="@drawable/ic_cell"
-                android:tint="@color/widget_mobile" />
+                    android:id="@+id/mobile_icon"
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:contentDescription="@string/mobile_short"
+                    android:src="@drawable/ic_cell"
+                    android:tint="@color/widget_mobile" />
 
             <TextView
                 android:id="@+id/mobile_value"
